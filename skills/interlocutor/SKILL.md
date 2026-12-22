@@ -1,15 +1,17 @@
 ---
 name: interlocutor
 description: >-
-  Query, search, read, capture quick inbox notes, validate, and sync the user's OKF v0.3 knowledge base
-  using the `interlocutor` CLI (and `il` alias). Activate whenever the user mentions the "knowledge base",
-  "OKF", "Interlocutor", "field notes", checking documented hardware/setup/system specs, dropping
-  a quick note into `inbox/`, or syncing compiled knowledge documents to Google Drive / Gemini Skills.
+  Search, read, write, file, update, validate, and sync the user's OKF v0.3 knowledge base using the
+  `interlocutor` CLI (and `il` alias). Activate whenever the user mentions the "knowledge base", "OKF",
+  "Interlocutor", or "field notes"; asks to record, document, file, or look up research, decisions, system
+  setup, or how-to knowledge; wants a quick note dropped into `inbox/`; or is syncing compiled knowledge documents to Google Drive / Gemini Skills.
 ---
 
 # Interlocutor — Anywhere OKF v0.3 Knowledge Bridge
 
-Use `interlocutor` (or its short alias `il`) to search, inspect, capture `inbox/` notes, validate, and sync the user's Open Knowledge Format (OKF v0.3) knowledge base.
+Use `interlocutor` (or its short alias `il`) to search, inspect, file, validate, and sync the user's Open Knowledge Format (OKF v0.3) knowledge base. Every agent, whatever its vendor, follows the same rules below so the knowledge base stays consistent.
+
+`interlocutor doctor` prints the bundle's location. If the bundle has its own `AGENTS.md`, read it before writing: its rules take precedence over this skill.
 
 ## 1. Searching & Reading Knowledge (`knowledge base` / `OKF`)
 
@@ -27,7 +29,46 @@ interlocutor read systems/<note-name>.md
 
 * **Quarantine rule:** Never cite notes inside `local/` as verified fact (`interlocutor search` and `interlocutor read` mechanically exclude `local/` unless `--include-local` is explicitly passed for human-requested review).
 
-## 2. Capturing Quick Notes to `inbox/` (Two-Way Field Capture)
+## 2. Filing Lasting Knowledge
+
+Search first. **Update the existing note on a subject instead of creating a second one.** Otherwise create the file in the folder that fits, and do not invent new top-level folders:
+
+| Folder | `type` | What belongs there |
+| :--- | :--- | :--- |
+| `systems/` | `system` | The user's own setup: machines, services, hardware, configuration. |
+| `topics/` | `topic` | How things work: reusable recipes, techniques, tool gotchas. |
+| `research/` | `research` | Investigations: comparisons, evaluations, benchmarks, distilled reading. |
+| `projects/` | `project` | Project maps, status, decisions, and constraints. |
+| `human/` | `human` | Short plain-English guides for a person. Create these only when asked. |
+| `references/` | `reference` | Saved primary sources. Never edit a saved original. |
+| `inbox/` | `inbox` | Quick captures, or anything you are unsure where to file. |
+| `local/` | `draft` | Unverified drafts. Locally hosted models write **only** here, until someone reviews and moves the note. |
+
+Name files in `lowercase-kebab-case.md` and start each with flat YAML frontmatter:
+
+```markdown
+---
+type: topic
+title: "Short human-readable title"
+description: "One sentence saying what this note covers, so a searcher knows whether to open it."
+tags: [networking, linux]
+created: "2026-01-31"
+author: claude-code/claude-opus-5-6
+---
+# Short human-readable title
+
+Body with [relative links](../systems/example.md).
+```
+
+* `type`, `title`, `description`, and `author` are required. Quote dates, and any string containing `: ` or ` #`.
+* `author` is `<tool>/<model-slug>` for an agent or `human` for a person. Set it once. On later edits set `updated` and `updated_by` together instead.
+* Set `reviewed: "YYYY-MM-DD"` only when the content was checked against reality or a primary source. List sources under `sources`.
+* Tag anything sensitive `private` so it is never exported. Never write passwords, tokens, or keys into a note.
+* Use relative links, not `[[wikilinks]]` or paths starting with `/`. Curated notes must not link into `local/`.
+
+After any edit, run `interlocutor index` and then `interlocutor check`, and fix every error it reports.
+
+## 3. Capturing Quick Notes to `inbox/` (Two-Way Field Capture)
 
 When the user asks to jot down, save, or drop a quick note/finding/link into the knowledge base while away or mid-task:
 
@@ -42,7 +83,7 @@ interlocutor inbox "Check 3.3V regulator clearance on rev-B enclosure before ord
 
 * Always pass `--author "<tool>/<model-slug>"` (e.g. `antigravity/gemini-4-carbon`, `claude-code/claude-fable-5-2`) when an AI agent writes the note, or `human` when transcribing verbatim user text.
 
-## 3. Compiling & Syncing Sanitized Bundles to Google Docs (Gemini App / NotebookLM)
+## 4. Compiling & Syncing Sanitized Bundles to Google Docs (Gemini App / NotebookLM)
 
 `interlocutor` compiles curated OKF buckets into clean native Google Docs updated **in-place** (preserving Google Drive File IDs so Gemini App Skills and Gemini Notebooks stay synced in real time):
 
@@ -57,7 +98,7 @@ interlocutor sync-drive
 * **Private notes stay readable locally:** `interlocutor search` and `interlocutor read` DO return `private` notes. Do not copy their content into other notes, commits, or external services.
 * **Privacy invariants:** `local/` and any note tagged `private` (`tags: [private]` or `visibility: private`) are mechanically stripped from compiled documents, and relative links targeting private notes are automatically redacted.
 
-## 4. Health & Validation
+## 5. Health & Validation
 
 ```bash
 # Validate OKF v0.3 frontmatter, links, and regenerate folder `index.md` listings

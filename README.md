@@ -1,11 +1,29 @@
 # Interlocutor
 
-**Interlocutor** connects a local Markdown knowledge base to the AI assistants you already use on your phone, in a browser, or on another machine. It is a zero-dependency Python 3.11+ command-line tool, named after the memory-translation bridge in Adrian Tchaikovsky's *Children of Ruin*.
+**One knowledge base, kept consistent by every AI agent you use.**
 
-Your notes stay in a folder (normally a git repository) in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) (OKF v0.3): Markdown files with a little YAML at the top. Interlocutor gives assistants two ways to reach them, neither of which needs a pay-per-token API key:
+Claude Code, Codex, Gemini CLI, and Antigravity each keep their own memory, in their own place and their own format. What one agent works out on Monday, another works out again on Thursday. Ask them all to "write it down" and you get a scatter of notes with no shared structure, and no way to tell a checked fact from a guess.
 
-1. **Google Docs sync.** `interlocutor sync-drive` filters out private notes, compiles the rest into one document per folder, and updates native Google Docs in place through [`rclone`](https://rclone.org/). File IDs never change, so a Gemini app Skill or NotebookLM notebook that references them stays current.
-2. **A remote agent on your own server.** `deploy/provision-jail.sh` creates an unprivileged Linux account whose deploy key reaches only the knowledge repository. Run a remote-controlled agent CLI there (such as Claude Code or Antigravity) with `skills/interlocutor/SKILL.md`, and it can search, read, and capture notes.
+Interlocutor gives them all the same instructions. Its [agent skill](skills/interlocutor/SKILL.md) tells each agent **where** knowledge belongs, **how** to write it, and to **look there first** before starting over. The knowledge is plain Markdown in a folder you own, in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) (OKF v0.3), so it outlives any one vendor, model, or chat.
+
+## What consistency gets you
+
+- **Knowledge carries over.** Research done in one agent can be found by the next, and by you in any text editor.
+- **Everything has one place.** Your setup goes in `systems/`, how-tos in `topics/`, evaluations in `research/`. Agents are told to update the existing note rather than add a second one.
+- **You can see where a claim came from.** Each note names the tool and model that wrote it, with optional sources and the date it was last checked against reality.
+- **Unverified work stays separate.** Drafts from local models go in `local/`. Search skips them by default, and curated notes may not link to them.
+- **Agents read less.** One-sentence descriptions and ranked search let an agent open the one note it needs instead of loading the whole folder.
+- **Mistakes get caught.** A skill can only instruct, so `interlocutor check` verifies: it flags missing fields, unattributed notes, broken links, and misnamed files.
+
+## How it works
+
+| Piece | What it does |
+| :--- | :--- |
+| **Agent skills** (`skills/`) | Teach each agent the same filing, writing, and lookup rules. |
+| **`interlocutor` CLI** | Searches, reads, captures, indexes, and validates. Python 3.11+ with no required dependencies. |
+| **Your knowledge folder** | Plain Markdown, normally in a git repository, so every change has a history. |
+
+Optionally, you can also [take it with you](#take-it-with-you): sync a privacy-filtered copy to Google Docs for the Gemini app and NotebookLM, or reach an agent on your own server from your phone.
 
 ## Requirements
 
@@ -25,18 +43,38 @@ ln -s "$PWD/.venv/bin/interlocutor" "$PWD/.venv/bin/il" ~/.local/bin/
 
 It also runs straight from a checkout, without installing: `bin/interlocutor`. `il` is a short alias.
 
-## Quick start
+## Teach your agents
+
+Link the skill into the folders your agents read. Two links cover all four:
 
 ```bash
-interlocutor init-config --bundle ~/knowledge --remote gdrive:Interlocutor
+mkdir -p ~/.claude/skills ~/.agents/skills
+ln -s "$PWD/skills/interlocutor" ~/.claude/skills/   # Claude Code
+ln -s "$PWD/skills/interlocutor" ~/.agents/skills/   # Codex, Gemini CLI, Antigravity
+```
+
+Any other agent that supports `SKILL.md` skills can use the same folder. Then ask in plain words:
+
+> *"Check the knowledge base for how we set up backups."*
+>
+> *"Write up what we just learned about the router and file it."*
+
+To add house rules, put an `AGENTS.md` in your knowledge folder. The skill tells agents to read it first and let it take precedence.
+
+## Quick start
+
+With a knowledge folder in place (see [the layout](#knowledge-base-layout)):
+
+```bash
+interlocutor init-config --bundle ~/knowledge
 interlocutor doctor
 
 interlocutor search esp32 pinout
 interlocutor read systems/example-board.md
 interlocutor inbox "Order 2.54mm JST-XH headers" --title "Connector restock" --tags hardware --push
 
-interlocutor compile --dry-run   # what would be exported?
-interlocutor sync-drive          # export it
+interlocutor index    # regenerate folder listings
+interlocutor check    # validate every note
 ```
 
 Settings live in `~/.config/interlocutor/config.toml`; [`config.example.toml`](config.example.toml) documents each one. `INTERLOCUTOR_CONFIG`, `INTERLOCUTOR_BUNDLE_DIR`, and `INTERLOCUTOR_DRIVE_REMOTE` override it.
@@ -46,10 +84,14 @@ Settings live in `~/.config/interlocutor/config.toml`; [`config.example.toml`](c
 ```text
 knowledge/
 ├── index.md        # frontmatter must contain okf_version: "0.3"
-├── human/  systems/  topics/  research/  projects/    # exported by default
-├── references/     # source material; only its PDFs are exported
-├── inbox/          # quick captures, never exported by default
-└── local/          # unverified drafts from local models, never exported
+├── systems/        # your own setup: machines, services, configuration
+├── topics/         # how things work: recipes, techniques, gotchas
+├── research/       # comparisons, evaluations, benchmarks
+├── projects/       # project maps, decisions, constraints
+├── human/          # short plain-English guides for people
+├── references/     # saved source material
+├── inbox/          # quick captures, to be filed later
+└── local/          # unverified drafts from local models
 ```
 
 ```markdown
@@ -58,7 +100,8 @@ type: system
 title: "Bench power supply"
 description: "Settings and limits for the bench supply."
 tags: [hardware]
-author: human
+created: "2026-01-31"
+author: codex/<model-slug>
 ---
 # Bench power supply
 ...
@@ -66,9 +109,18 @@ author: human
 
 `interlocutor index` generates each folder's `index.md`. `interlocutor check` validates the bundle. It is deliberately stricter than the OKF specification: it also requires a title, description, and kebab-case filenames, and it forbids links from curated notes into `local/`.
 
-## What leaves your machine
+## Take it with you
+
+Both options are extras; the knowledge base works fully without them. Neither needs a pay-per-token API key.
+
+- **Google Docs sync.** `interlocutor sync-drive` filters out private notes, compiles the rest into one document per folder, and updates native Google Docs in place through [`rclone`](https://rclone.org/). File IDs never change, so a Gemini app Skill or NotebookLM notebook that references them stays current.
+- **A remote agent on your own server.** `deploy/provision-jail.sh` creates an unprivileged Linux account whose deploy key reaches only the knowledge repository. Run a remote-controlled agent there with the same skill, and it can search, read, and file notes from anywhere.
+
+### What a sync uploads
 
 `sync-drive` uploads your notes to Google. Run `interlocutor compile --json --dry-run` first and read the list.
+
+By default the five folders `systems/`, `topics/`, `research/`, `projects/`, and `human/` are exported, plus the PDFs in `references/`.
 
 **Always withheld**, whatever the config says:
 
@@ -87,14 +139,14 @@ If exported content later becomes private, the next sync withdraws it. A documen
 - Google Docs keeps version history and Drive keeps a trash folder, so withdrawn content can remain there until you remove it.
 - `search` and `read` are local tools and do return private notes. A remote agent with a full checkout can read all of it, including `local/`, and what it reads goes to its model provider.
 
-## Google Docs and Gemini setup
+### Google Docs and Gemini setup
 
-1. Create an `rclone` Google Drive remote and set `drive.remote_dir`.
+1. Create an `rclone` Google Drive remote and set `drive.remote_dir` in the config (for example `gdrive:Interlocutor`).
 2. Run `interlocutor sync-drive`. Unchanged documents are skipped on later runs.
 3. Add `skills/interlocutor-gemini-app/SKILL.md` as a Skill in the Gemini app and attach the generated documents, or add them to a NotebookLM notebook. Edit the skill's description to name your own subject areas.
 4. To sync every 15 minutes, install the systemd user timer. The instructions are at the top of [`deploy/interlocutor-drive-sync.service`](deploy/interlocutor-drive-sync.service).
 
-## Remote agent setup
+### Remote agent setup
 
 ```bash
 sudo deploy/provision-jail.sh --user interlocutor --repo-url git@git.example.com:owner/knowledge.git

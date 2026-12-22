@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "interlocutor"
 version = "0.1"
-description = "Zero-dependency bridge from a local OKF v0.3 Markdown knowledge base to mobile, web, and remote AI assistants."
+description = "One consistent OKF v0.3 knowledge base for every AI agent: shared agent skills plus a zero-dependency CLI to search, file, and validate."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
