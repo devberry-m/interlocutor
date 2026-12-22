@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic Interlocutor OKF -> Google Docs sync timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+RandomizedDelaySec=45s
+
+[Install]
+WantedBy=timers.target

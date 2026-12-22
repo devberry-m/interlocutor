@@ -1,0 +1,12 @@
+# systemd *user* unit. Install as the account that owns the config and rclone remote:
+#   cp deploy/interlocutor-drive-sync.* ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now interlocutor-drive-sync.timer
+#   loginctl enable-linger "$USER"   # keep it running while logged out
+[Unit]
+Description=Interlocutor — Pull OKF knowledge repo and sync sanitized Google Docs in-place
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/interlocutor sync-drive
+Nice=10

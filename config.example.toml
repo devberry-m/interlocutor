@@ -1,0 +1,39 @@
+# Interlocutor Configuration Template
+# Copy to ~/.config/interlocutor/config.toml (chmod 600) or point INTERLOCUTOR_CONFIG at your local file.
+
+[knowledge]
+# Path to the local Open Knowledge Format (OKF v0.3) repository checkout.
+bundle_dir = "~/knowledge"
+# Friendly prefix used on compiled document titles (e.g. "Interlocutor-Systems").
+doc_prefix = "Interlocutor"
+# Default author slug recorded when capturing quick notes to inbox/ from the CLI.
+default_author = "human"
+
+[privacy]
+# Top-level OKF buckets compiled into cloud documents (order preserved).
+include_buckets = ["human", "systems", "topics", "research", "projects"]
+# Top-level folders that must NEVER be exported to cloud documents (`local` is always enforced in code).
+exclude_buckets = ["local", "inbox"]
+# Frontmatter tags that exclude an individual note from cloud export (`private` is always enforced in code).
+exclude_tags = ["private", "secret", "local-only"]
+# Whether notes marked `status: draft` inside curated buckets should be included in compiled docs.
+include_drafts = true
+# Whether `status: deprecated` notes should be included in compiled docs.
+include_deprecated = false
+
+[drive]
+# rclone remote and target folder where compiled native Google Docs live (e.g. "gdrive:Interlocutor").
+remote_dir = ""
+# Local cache directory storing compiled artifacts and SHA-256 sync state so unchanged buckets skip uploads.
+state_dir = "~/.local/state/interlocutor"
+# Also mirror references/*.pdf into `<remote_dir>/References/` for NotebookLM. A PDF is withheld only when a
+# non-exportable note in references/ shares its name or mentions it: PDFs without any note ARE uploaded.
+sync_reference_pdfs = true
+# Optional rclone binary override.
+rclone_bin = "rclone"
+# Bind rclone outbound connections to IPv4 (0.0.0.0) to avoid 30s timeouts on networks without routed IPv6.
+ipv4_only = true
+
+[git]
+# Automatically run `git pull --rebase --no-autostash` before `sync-drive` when the working tree is clean.
+pull_before_sync = true
