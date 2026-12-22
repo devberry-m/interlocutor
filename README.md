@@ -59,6 +59,18 @@ Any other agent that supports `SKILL.md` skills can use the same folder. Then as
 >
 > *"Write up what we just learned about the router and file it."*
 
+The skill also tells agents to record lasting findings without being asked. For a stronger prompt, add the short rule in [`rules/knowledge-pointer.example.md`](rules/knowledge-pointer.example.md) to the instructions your agent loads in every session. Copy it and change `~/knowledge` and the folder descriptions to match your setup:
+
+```bash
+mkdir -p ~/.config/interlocutor
+cp -n rules/knowledge-pointer.example.md ~/.config/interlocutor/knowledge-pointer.md
+```
+
+- **Claude Code:** add the line `@~/.config/interlocutor/knowledge-pointer.md` to `~/.claude/CLAUDE.md`.
+- **Other agents:** paste the contents into the global instructions file your tool reads, such as `~/.codex/AGENTS.md` for Codex.
+
+Agents leave notes they write unprompted uncommitted, so you can review them first. To have them pushed automatically, say so in your copy of the rule.
+
 To add house rules, put an `AGENTS.md` in your knowledge folder. The skill tells agents to read it first and let it take precedence.
 
 ## Quick start

@@ -5,6 +5,9 @@ description: >-
   `interlocutor` CLI (and `il` alias). Activate whenever the user mentions the "knowledge base", "OKF",
   "Interlocutor", or "field notes"; asks to record, document, file, or look up research, decisions, system
   setup, or how-to knowledge; wants a quick note dropped into `inbox/`; or is syncing compiled knowledge documents to Google Drive / Gemini Skills.
+  Also activate without being asked, before wrapping up any task that produced durable knowledge
+  (a root cause, gotcha, workaround, verified spec, setup change, evaluation result, or decision and its
+  reason), to record it in the knowledge base.
 ---
 
 # Interlocutor — Anywhere OKF v0.3 Knowledge Bridge
@@ -29,7 +32,20 @@ interlocutor read systems/<note-name>.md
 
 * **Quarantine rule:** Never cite notes inside `local/` as verified fact (`interlocutor search` and `interlocutor read` mechanically exclude `local/` unless `--include-local` is explicitly passed for human-requested review).
 
-## 2. Filing Lasting Knowledge
+## 2. Documenting Proactively (No Prompt Needed)
+
+Recording what you learned is part of finishing the task. Do not wait to be asked, and do not ask permission to write a routine note. Write it once the finding is confirmed, or at the latest before your final reply.
+
+* **Record** what a future session would otherwise have to rediscover: hard-won root causes, gotchas, and workarounds; verified specs, measurements, and benchmarks; changes to a machine, service, device, or tool setup; evaluation outcomes; decisions and their reasons; corrections to notes that proved wrong or stale.
+* **Skip** anything routine, relevant only to this conversation, or already recorded in the project's own code, docs, tickets, or git history. Most small tasks produce no note, and that is fine.
+* **State only what you verified**, and label anything inferred or untested as such.
+* **Never record** credentials, personal data the user has not asked you to save, or content from private or restricted workspaces.
+* **Leave unprompted notes uncommitted**, and do not pass `--push`, unless the user asks for it or has standing instructions to push.
+* **Tell the user** in one line which note you added or changed, so they can correct or remove it.
+
+File the note as described in section 3, or use `inbox/` (section 4) if its place is not clear. If the user says not to document something, or the environment is read-only, respect that.
+
+## 3. Filing Lasting Knowledge
 
 Search first. **Update the existing note on a subject instead of creating a second one.** Otherwise create the file in the folder that fits, and do not invent new top-level folders:
 
@@ -68,22 +84,22 @@ Body with [relative links](../systems/example.md).
 
 After any edit, run `interlocutor index` and then `interlocutor check`, and fix every error it reports.
 
-## 3. Capturing Quick Notes to `inbox/` (Two-Way Field Capture)
+## 4. Capturing Quick Notes to `inbox/` (Two-Way Field Capture)
 
-When the user asks to jot down, save, or drop a quick note/finding/link into the knowledge base while away or mid-task:
+When the user asks to jot down a note, finding, or link, or when a finding of your own has no obvious home yet:
 
 ```bash
-# Creates `inbox/YYYY-MM-DD-<slug>.md`, updates `inbox/index.md`, and optionally commits & pushes to git
+# Creates `inbox/YYYY-MM-DD-<slug>.md` and updates `inbox/index.md`
+# Add `--push` to commit and push it, when the user wants that
 interlocutor inbox "Check 3.3V regulator clearance on rev-B enclosure before ordering headers." \
   --title "Rev-B Enclosure Header Clearance" \
   --tags hardware,esp32 \
-  --author "<tool>/<model-slug>" \
-  --push
+  --author "<tool>/<model-slug>"
 ```
 
 * Always pass `--author "<tool>/<model-slug>"` (e.g. `antigravity/gemini-4-carbon`, `claude-code/claude-fable-5-2`) when an AI agent writes the note, or `human` when transcribing verbatim user text.
 
-## 4. Compiling & Syncing Sanitized Bundles to Google Docs (Gemini App / NotebookLM)
+## 5. Compiling & Syncing Sanitized Bundles to Google Docs (Gemini App / NotebookLM)
 
 `interlocutor` compiles curated OKF buckets into clean native Google Docs updated **in-place** (preserving Google Drive File IDs so Gemini App Skills and Gemini Notebooks stay synced in real time):
 
@@ -98,7 +114,7 @@ interlocutor sync-drive
 * **Private notes stay readable locally:** `interlocutor search` and `interlocutor read` DO return `private` notes. Do not copy their content into other notes, commits, or external services.
 * **Privacy invariants:** `local/` and any note tagged `private` (`tags: [private]` or `visibility: private`) are mechanically stripped from compiled documents, and relative links targeting private notes are automatically redacted.
 
-## 5. Health & Validation
+## 6. Health & Validation
 
 ```bash
 # Validate OKF v0.3 frontmatter, links, and regenerate folder `index.md` listings
