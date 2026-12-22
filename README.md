@@ -2,7 +2,7 @@
 
 **One knowledge base, kept consistent by every AI agent you use.**
 
-Claude Code, Codex, Gemini CLI, and Antigravity each keep their own memory, in their own place and their own format. What one agent works out on Monday, another works out again on Thursday. Ask them all to "write it down" and you get a scatter of notes with no shared structure, and no way to tell a checked fact from a guess.
+Claude Code, Codex, and Antigravity each keep their own memory, in their own place and their own format. What one agent works out on Monday, another works out again on Thursday. Ask them all to "write it down" and you get a scatter of notes with no shared structure, and no way to tell a checked fact from a guess.
 
 Interlocutor gives them all the same instructions. Its [agent skill](skills/interlocutor/SKILL.md) tells each agent **where** knowledge belongs, **how** to write it, and to **look there first** before starting over. The knowledge is plain Markdown in a folder you own, in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) (OKF v0.3), so it outlives any one vendor, model, or chat.
 
@@ -45,12 +45,12 @@ It also runs straight from a checkout, without installing: `bin/interlocutor`. `
 
 ## Teach your agents
 
-Link the skill into the folders your agents read. Two links cover all four:
+Link the skill into the folders your agents read. Two links cover all three:
 
 ```bash
 mkdir -p ~/.claude/skills ~/.agents/skills
 ln -s "$PWD/skills/interlocutor" ~/.claude/skills/   # Claude Code
-ln -s "$PWD/skills/interlocutor" ~/.agents/skills/   # Codex, Gemini CLI, Antigravity
+ln -s "$PWD/skills/interlocutor" ~/.agents/skills/   # Codex, Antigravity
 ```
 
 Any other agent that supports `SKILL.md` skills can use the same folder. Then ask in plain words:
