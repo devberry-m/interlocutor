@@ -16,6 +16,8 @@ Use `interlocutor` (or its short alias `il`) to search, inspect, file, validate,
 
 `interlocutor doctor` prints the bundle's location. If the bundle has its own `AGENTS.md`, read it before writing: its rules take precedence over this skill.
 
+**The user decides for each project** whether agents look things up, whether they record findings, and which note is the project's own. A chat may start with their choice, and `interlocutor connect` prints it at any time. It takes precedence over the rules below. When they want it changed, run `interlocutor connect` in the project with `--lookup`, `--no-lookup`, `--record`, `--no-record`, or `--note projects/<name>.md`.
+
 ## 1. Searching & Reading Knowledge (`knowledge base` / `OKF`)
 
 Start with progressive disclosure—search ranked frontmatter/snippets first rather than dumping the entire repository into context:
@@ -37,6 +39,7 @@ interlocutor read systems/<note-name>.md
 Recording what you learned is part of finishing the task. Do not wait to be asked, and do not ask permission to write a routine note. Write it once the finding is confirmed, or at the latest before your final reply.
 
 * **Record** what a future session would otherwise have to rediscover: hard-won root causes, gotchas, and workarounds; verified specs, measurements, and benchmarks; changes to a machine, service, device, or tool setup; evaluation outcomes; decisions and their reasons; corrections to notes that proved wrong or stale.
+* **Write nothing unprompted** in a project where the user chose not to have automatic notes.
 * **Skip** anything routine, relevant only to this conversation, or already recorded in the project's own code, docs, tickets, or git history. Most small tasks produce no note, and that is fine.
 * **State only what you verified**, and label anything inferred or untested as such.
 * **Never record** credentials, personal data the user has not asked you to save, or content from private or restricted workspaces.

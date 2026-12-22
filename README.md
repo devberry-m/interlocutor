@@ -11,6 +11,7 @@ Interlocutor gives them all the same instructions. Its [agent skill](skills/inte
 - **Knowledge carries over.** Research done in one agent can be found by the next, and by you in any text editor.
 - **Everything has one place.** Your setup goes in `systems/`, how-tos in `topics/`, evaluations in `research/`. Agents are told to update the existing note rather than add a second one.
 - **You can see where a claim came from.** Each note names the tool and model that wrote it, with optional sources and the date it was last checked against reality.
+- **You decide for each project.** In a new one, your agent [asks](#in-every-new-project) whether to look things up, write a project note, and record findings by itself.
 - **Unverified work stays separate.** Drafts from local models go in `local/`. Search skips them by default, and curated notes may not link to them.
 - **Agents read less.** One-sentence descriptions and ranked search let an agent open the one note it needs instead of loading the whole folder.
 - **Mistakes get caught.** A skill can only instruct, so `interlocutor check` verifies: it flags missing fields, unattributed notes, broken links, and misnamed files.
@@ -80,6 +81,7 @@ With a knowledge folder in place (see [the layout](#knowledge-base-layout)):
 ```bash
 interlocutor init-config --bundle ~/knowledge
 interlocutor doctor
+interlocutor hello on    # agents ask in each new project how to use it
 
 interlocutor search esp32 pinout
 interlocutor read systems/example-board.md
@@ -90,6 +92,27 @@ interlocutor check    # validate every note
 ```
 
 Settings live in `~/.config/interlocutor/config.toml`; [`config.example.toml`](config.example.toml) documents each one. `INTERLOCUTOR_CONFIG`, `INTERLOCUTOR_BUNDLE_DIR`, and `INTERLOCUTOR_DRIVE_REMOTE` override it.
+
+## In every new project
+
+With `interlocutor hello on`, the first chat you start in a project asks which of these you want there. It works in Claude Code, Codex, and Antigravity.
+
+- **Look things up:** check the knowledge base before working something out from scratch.
+- **Project note:** write a page about the project in `projects/`, or use the one it already has.
+- **Automatic notes:** record findings and research without asking each time.
+
+Pick any number of them, say "not now" to be asked again in the next chat, or decline for good. Your answer covers the whole repository with its subfolders and worktrees, and every later chat there starts with it, in all three tools. A no counts as well: agents then leave the knowledge base alone in that project unless you ask.
+
+To change an answer, tell your agent, or run `interlocutor connect` in the project:
+
+```bash
+interlocutor connect                # show what applies here
+interlocutor connect --no-record    # no more automatic notes
+```
+
+Answers are kept in `~/.config/interlocutor/projects.json`. Nothing is added to the project itself, which may be public.
+
+`interlocutor hello on` adds one hook to the settings of each of these tools you have installed, and `interlocutor hello off` takes it out. Codex asks you to approve the hook once, under `/hooks`. Scripted runs such as `claude -p` are never asked.
 
 ## Knowledge base layout
 
@@ -120,6 +143,15 @@ author: codex/<model-slug>
 ```
 
 `interlocutor index` generates each folder's `index.md`. `interlocutor check` validates the bundle. It is deliberately stricter than the OKF specification: it also requires a title, description, and kebab-case filenames, and it forbids links from curated notes into `local/`.
+
+## Together with Hivekeeper
+
+Interlocutor is designed to work in tandem with [Hivekeeper](https://github.com/devberry-m/hivekeeper), which gives you and your agents shared tickets, handoffs, and a live board. This is optional, and each works fully without the other.
+
+- **Interlocutor holds what was learned:** how your machines are set up, fixes worth remembering, and how options compared, kept in one place for every project.
+- **Hivekeeper holds the work:** what needs doing, who is on it, and where it stands, kept in each project.
+
+Neither needs any setup for the other. With both, an agent can pick up a ticket there and look up what is already known here. The skill tells agents not to record what a ticket already says, so the two don't repeat each other. Both keep plain Markdown in the same open format, and in a new project their questions come together.
 
 ## Take it with you
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "interlocutor"
-version = "0.1"
+version = "0.2"
 description = "One consistent OKF v0.3 knowledge base for every AI agent: shared agent skills plus a zero-dependency CLI to search, file, and validate."
 readme = "README.md"
 requires-python = ">=3.11"

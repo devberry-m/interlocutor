@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from interlocutor import __version__
 from interlocutor.compiler import compile_knowledge
 from interlocutor.config import default_config_path, load_config
 from interlocutor.doctor import run_doctor
+from interlocutor.hello import TOOLS, answer, is_on, launcher, turn
 from interlocutor.okf import (
     add_inbox_note,
     check_bundle,
@@ -19,6 +21,7 @@ from interlocutor.okf import (
     read_note_safe,
     search_bundle,
 )
+from interlocutor.projects import choices_for, describe, find_note, project_folder, save_choices
 from interlocutor.sync import (
     git_commit_and_push_inbox,
     git_pull_clean,
@@ -65,6 +68,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_inbox.add_argument("--author", help="Actor slug (<tool>/<model-slug> or human)")
     sp_inbox.add_argument("--push", action="store_true", help="Stage, commit, and push the new inbox note")
 
+    # hello
+    sp_hello = sub.add_parser("hello", help="Have agents ask in each new project how to use the knowledge base there")
+    sp_hello.add_argument("state", nargs="?", choices=("on", "off"), help="Add the hook to Claude Code, Codex and Antigravity, or remove it (default: show where it is on)")
+    sp_hello.add_argument("--agent", help=argparse.SUPPRESS)
+
+    # connect
+    sp_connect = sub.add_parser("connect", parents=[sub_common], help="Show or choose how agents use the knowledge base in the current project")
+    sp_connect.add_argument("--lookup", action=argparse.BooleanOptionalAction, help="Search the knowledge base before working something out from scratch")
+    sp_connect.add_argument("--note", metavar="PATH", help="The project's own note (e.g. projects/weather-station.md)")
+    sp_connect.add_argument("--record", action=argparse.BooleanOptionalAction, help="Record findings and research without being asked")
+    sp_connect.add_argument("--never", action="store_true", help="None of these, and don't ask again")
+
     # check
     sub.add_parser("check", parents=[sub_common], help="Validate OKF v0.3 frontmatter, links, and local/ quarantine rules")
 
@@ -101,6 +116,53 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _run_hello(args: argparse.Namespace) -> int:
+    if args.agent is not None:
+        print(answer(args.agent, sys.stdin.buffer.read(), load_config))
+        return 0
+    if args.state is None:
+        for tool in TOOLS.values():
+            print(f"{tool.name:<12} {'on' if is_on(tool) else 'off' if shutil.which(tool.command) else 'not installed'}")
+        return 0
+    if args.state == "on":
+        bundle_dir = load_config().bundle_dir
+        if not bundle_dir.is_dir():
+            raise ValueError(f"there is no knowledge base in {bundle_dir} yet. Create it, or set bundle_dir in {default_config_path()}")
+    changed = turn(args.state == "on", launcher())
+    for tool in changed:
+        print(f"Changed {tool.name}: {tool.file()}")
+    if not changed:
+        print("Nothing to change")
+    elif args.state == "on":
+        print(f"In each new project, the first chat now asks how to use the knowledge base in {bundle_dir}")
+        for tool in changed:
+            if tool.after:
+                print(tool.after)
+    return 0
+
+
+def _run_connect(args: argparse.Namespace, bundle_dir: Path) -> int:
+    project = project_folder(Path.cwd())
+    changes = {name: value for name in ("lookup", "record", "note") if (value := getattr(args, name)) is not None}
+    if args.never:
+        if changes:
+            raise ValueError("--never can't be combined with the other choices")
+        changes = {"lookup": False, "record": False, "note": ""}
+    if not changes:
+        choices = choices_for(project)
+        if choices is None:
+            print(f"Nothing is chosen yet for {project}. See: interlocutor connect --help")
+            return 0
+    elif project.is_relative_to(bundle_dir):
+        raise ValueError(f"{project} is the knowledge base itself. Run this in the project")
+    else:
+        if changes.get("note"):
+            changes["note"] = find_note(bundle_dir, changes["note"])
+        choices = save_choices(project, **changes)
+    print(describe(project, choices, bundle_dir))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -108,6 +170,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.subcommand:
         args = parser.parse_args([*argv, "doctor"])
+
+    if args.subcommand == "hello":
+        try:
+            return _run_hello(args)
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
 
     cfg_arg = getattr(args, "sub_config", None) or args.config
     bundle_arg = getattr(args, "sub_bundle", None) or args.bundle
@@ -218,6 +287,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"Captured {rel}")
         return 0
+
+    if args.subcommand == "connect":
+        try:
+            return _run_connect(args, cfg.bundle_dir)
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
 
     if args.subcommand == "check":
         report = check_bundle(cfg.bundle_dir)

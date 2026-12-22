@@ -14,13 +14,15 @@ DEFAULT_EXCLUDE_BUCKETS = ("local", "inbox")
 DEFAULT_EXCLUDE_TAGS = ("private", "secret", "local-only")
 
 
-def default_config_path() -> Path:
-    env_cfg = os.environ.get("INTERLOCUTOR_CONFIG", "").strip()
-    if env_cfg:
-        return Path(env_cfg).expanduser()
+def config_dir() -> Path:
     xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
     base = Path(xdg).expanduser() if xdg else Path.home() / ".config"
-    return base / "interlocutor" / "config.toml"
+    return base / "interlocutor"
+
+
+def default_config_path() -> Path:
+    env_cfg = os.environ.get("INTERLOCUTOR_CONFIG", "").strip()
+    return Path(env_cfg).expanduser() if env_cfg else config_dir() / "config.toml"
 
 
 def default_state_dir() -> Path:
