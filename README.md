@@ -1,10 +1,20 @@
 # Interlocutor
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
+  <img alt="Interlocutor. Many arms, one memory." src="docs/banner-light.svg">
+</picture>
+
 **One knowledge base, kept consistent by every AI agent you use.**
 
 Claude Code, Codex, and Antigravity each keep their own memory, in their own place and their own format. What one agent works out on Monday, another works out again on Thursday. Ask them all to "write it down" and you get a scatter of notes with no shared structure, and no way to tell a checked fact from a guess.
 
 Interlocutor gives them all the same instructions. Its [agent skill](skills/interlocutor/SKILL.md) tells each agent **where** knowledge belongs, **how** to write it, and to **look there first** before starting over. The knowledge is plain Markdown in a folder you own, in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) (OKF v0.3), so it outlives any one vendor, model, or chat.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/carry-dark.svg">
+  <img alt="One note over a month: Claude Code writes it on Monday, Codex finds it on Thursday, and Antigravity updates it a month later" src="docs/carry-light.svg">
+</picture>
 
 ## What consistency gets you
 
@@ -16,7 +26,21 @@ Interlocutor gives them all the same instructions. Its [agent skill](skills/inte
 - **Agents read less.** One-sentence descriptions and ranked search let an agent open the one note it needs instead of loading the whole folder.
 - **Mistakes get caught.** A skill can only instruct, so `interlocutor check` verifies: it flags missing fields, unattributed notes, broken links, and misnamed files.
 
+Every note starts with a few lines about itself:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/note-dark.svg">
+  <img alt="The first lines of a note: a title and description that search shows, tags, which tool and model wrote and changed it, when it was last checked, and its sources" src="docs/note-light.svg">
+</picture>
+
 ## How it works
+
+Ask in plain words. The agent searches, opens the note that fits, and can say where the answer comes from.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ask-dark.svg">
+  <img alt="Someone asks how to keep a tank lid shut. Codex runs interlocutor search, finds a note on it, and answers with the note's name and the date it was last checked" src="docs/ask-light.svg">
+</picture>
 
 | Piece | What it does |
 | :--- | :--- |
@@ -144,6 +168,11 @@ author: codex/<model-slug>
 
 `interlocutor index` generates each folder's `index.md`. `interlocutor check` validates the bundle. It is deliberately stricter than the OKF specification: it also requires a title, description, and kebab-case filenames, and it forbids links from curated notes into `local/`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/check-dark.svg">
+  <img alt="The output of interlocutor check: a broken link, a missing author, and a curated note that links to a draft, each with its file" src="docs/check-light.svg">
+</picture>
+
 ## Together with Hivekeeper
 
 Interlocutor is designed to work in tandem with [Hivekeeper](https://github.com/devberry-m/hivekeeper), which gives you and your agents shared tickets, handoffs, and a live board. This is optional, and each works fully without the other.
@@ -163,6 +192,11 @@ Both options are extras; the knowledge base works fully without them. Neither ne
 ### What a sync uploads
 
 `sync-drive` uploads your notes to Google. Run `interlocutor compile --json --dry-run` first and read the list.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/sync-dark.svg">
+  <img alt="Five folders become one Google document each. Notes tagged private and everything in local stay behind" src="docs/sync-light.svg">
+</picture>
 
 By default the five folders `systems/`, `topics/`, `research/`, `projects/`, and `human/` are exported, plus the PDFs in `references/`.
 
@@ -207,3 +241,5 @@ python3 -m unittest discover -s tests -v
 ## License
 
 [MIT](LICENSE)
+
+<sub>Naming inspired by Adrian Tchaikovsky's *Children of Time* series.</sub>
